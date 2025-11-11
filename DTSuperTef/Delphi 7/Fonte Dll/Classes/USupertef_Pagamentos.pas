@@ -313,8 +313,7 @@ begin
 end;
 
 
-procedure ListaPOS(authorization_sh, chave_cliente: WideString;
-  Result: PAnsiChar); stdcall;
+procedure ListaPOS(authorization_sh, chave_cliente: WideString; Result: PAnsiChar); stdcall;
 var
   SuperTEF: TDTSuperTEF;
   Resp, JSONResponse: TJSONObject;
@@ -322,7 +321,7 @@ var
   Item: TJSONObject;
   ResultLeRegistro, INIPath: string;
   ArquivoIni: TIniFile;
-  i: Integer;
+  i, page, last_page, indexGlobal: Integer;
   BANCO, ID, NOME, status: string;
 begin
   SuperTEF := nil;
@@ -331,6 +330,8 @@ begin
   JSONArray := nil;
   ArquivoIni := nil;
   ResultLeRegistro := '';
+  page := 1;
+  indexGlobal := 0;
 
   try
     try
@@ -338,82 +339,63 @@ begin
       SuperTEF.BaseURL := 'https://api.supertef.com.br/api';
       SuperTEF.Token := authorization_sh;
 
-      Resp := SuperTEF.ListarPOS(chave_cliente);
-    finally
-      FreeAndNil(SuperTEF);
-    end;
+      INIPath := ExtractFilePath(GetDllPath) + 'SuperTefListaPOS.ini';
+      DeleteFile(PWideChar(INIPath));
+      ArquivoIni := TIniFile.Create(INIPath);
 
-    if Assigned(Resp) then
-    begin
-      JSONResponse := TJSONObject.ParseJSONValue(Resp.ToJSON) as TJSONObject;
-      try
-        if Assigned(JSONResponse) then
+      repeat
+        Resp := SuperTEF.ListarPOS(chave_cliente + '&page=' + IntToStr(page));
+        if not Assigned(Resp) then
+          Break;
+
+        JSONResponse := TJSONObject.ParseJSONValue(Resp.ToJSON) as TJSONObject;
+        if not Assigned(JSONResponse) then
+          Break;
+
+        last_page := 1;
+        if JSONResponse.GetValue('last_page') <> nil then
+          last_page := StrToIntDef(JSONResponse.GetValue('last_page').Value, 1);
+
+        JSONArray := JSONResponse.GetValue('data') as TJSONArray;
+        if Assigned(JSONArray) then
         begin
-          if JSONResponse.GetValue('error') <> nil then
+          for i := 0 to JSONArray.Count - 1 do
           begin
-            ResultLeRegistro := JSONResponse.GetValue('error').Value;
-          end
-          else
-          begin
-            JSONArray := JSONResponse.GetValue('data') as TJSONArray;
-            if Assigned(JSONArray) then
+            if JSONArray.Items[i] is TJSONObject then
             begin
-              INIPath := ExtractFilePath(GetDllPath) + 'SuperTefListaPOS.ini';
-              DeleteFile(PWideChar(INIPath));
-              ArquivoIni := TIniFile.Create(INIPath);
-              try
-                for i := 0 to JSONArray.Count - 1 do
-                begin
-                  if JSONArray.Items[i] is TJSONObject then
-                  begin
-                    Item := JSONArray.Items[i] as TJSONObject;
+              Item := JSONArray.Items[i] as TJSONObject;
 
-                    // Proteção para campos nulos
-                    ID := '';
-                    NOME := '';
-                    status := '';
-                    BANCO := '';
+              ID := Item.GetValue<string>('id', '');
+              NOME := Item.GetValue<string>('nome', '');
+              status := Item.GetValue<string>('status', '');
+              BANCO := Item.GetValue<string>('banco', '');
 
-                    if Item.GetValue('id') <> nil then
-                      ID := Item.GetValue('id').Value;
-                    if Item.GetValue('nome') <> nil then
-                      NOME := Item.GetValue('nome').Value;
-                    if Item.GetValue('status') <> nil then
-                      status := Item.GetValue('status').Value;
-                    if Item.GetValue('banco') <> nil then
-                      BANCO := Item.GetValue('banco').Value;
+              ArquivoIni.WriteString(IntToStr(indexGlobal), 'ID', ID);
+              ArquivoIni.WriteString(IntToStr(indexGlobal), 'NOME', NOME);
+              ArquivoIni.WriteString(IntToStr(indexGlobal), 'STATUS', status);
+              ArquivoIni.WriteString(IntToStr(indexGlobal), 'BANCO', BANCO);
 
-                    ArquivoIni.WriteString(IntToStr(i), 'ID', ID);
-                    ArquivoIni.WriteString(IntToStr(i), 'NOME', NOME);
-                    ArquivoIni.WriteString(IntToStr(i), 'STATUS', status);
-                    ArquivoIni.WriteString(IntToStr(i), 'BANCO', BANCO);
-                  end;
-                end;
-                ResultLeRegistro := 'TRUE';
-              finally
-                FreeAndNil(ArquivoIni);
-              end;
-            end
-            else
-              ResultLeRegistro := 'Erro: campo "data" ausente ou inválido.';
+              Inc(indexGlobal);
+            end;
           end;
-        end
-        else
-          ResultLeRegistro := 'Erro: JSON de resposta inválido.';
-      finally
+        end;
+
+        Inc(page);
         FreeAndNil(JSONResponse);
         FreeAndNil(Resp);
-      end;
-    end
-    else
-      ResultLeRegistro := 'Erro: resposta nula do servidor.';
+      until page > last_page;
+
+      ResultLeRegistro := 'TRUE';
+    finally
+      FreeAndNil(ArquivoIni);
+      FreeAndNil(SuperTEF);
+    end;
   except
     on E: Exception do
       ResultLeRegistro := 'Erro: ' + E.Message;
   end;
 
-  // Copia segura para o Result (até 4095 bytes)
-   StrPCopy(Result, (ResultLeRegistro));
+  StrPCopy(Result, ResultLeRegistro);
 end;
 
 procedure Pagamento_payment_uniqueid(Result: PAnsiChar); stdcall;
