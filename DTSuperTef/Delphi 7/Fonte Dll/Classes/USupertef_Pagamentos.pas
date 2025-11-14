@@ -35,7 +35,8 @@ var
   // Var supertef
   Vpayment_uniqueid, Vpayment_status, Vpayment_message, Vid_payment,
     Vcardholder_name, Vbrand, Vnsu, Vauthorization_code,
-    Vauthorization_date_time,Vacquirer_banco,Vacquirer_cnpj: string;
+    Vauthorization_date_time, Vacquirer_banco, Vacquirer_cnpj,
+    Vtransaction_type, Vinstallment_count, Vinstallment_type: string;
 
 function GetDllPath: string;
 var
@@ -47,7 +48,7 @@ end;
 
 procedure Pagamento_Cadastro(authorization_sh, chave_cliente: WideString;
   pos_id, transaction_type, installment_count, installment_type: Integer;
-  amount: WideString; order_id, description: WideString;
+  amount: WideString; order_id, description: WideString; print_receipt: Boolean;
   Result: PAnsiChar); stdcall;
 var
   SuperTEF: TDTSuperTEF;
@@ -59,6 +60,7 @@ begin
   JSONResponse := nil;
   ResultLeRegistro := '';
 
+
   try
     try
       SuperTEF := TDTSuperTEF.Create(nil);
@@ -68,7 +70,7 @@ begin
       // Cria o pagamento
       Resp := SuperTEF.CriarPagamento(chave_cliente, pos_id,
         IntToStr(transaction_type), installment_count, installment_type,
-        StrToCurrDef(amount, 0), order_id, description);
+        StrToCurrDef(amount, 0), order_id, description, print_receipt);
     finally
       FreeAndNil(SuperTEF);
     end;
@@ -86,7 +88,8 @@ begin
 
           if JSONResponse.GetValue('payment_uniqueid') <> nil then
           begin
-            Vpayment_uniqueid := JSONResponse.GetValue('payment_uniqueid').Value;
+            Vpayment_uniqueid := JSONResponse.GetValue
+              ('payment_uniqueid').Value;
             Vpayment_status := JSONResponse.GetValue('payment_status').Value;
             Vpayment_message := JSONResponse.GetValue('payment_message').Value;
             ResultLeRegistro := 'TRUE';
@@ -123,7 +126,7 @@ procedure Pagamento_Detalha(authorization_sh: WideString;
   payment_uniqueid: Integer; Result: PAnsiChar); stdcall;
 var
   SuperTEF: TDTSuperTEF;
-  Resp, JSONResponse, JSONPaymentData: TJSONObject;
+  Resp, JSONResponse, JSONPaymentData, JSONPaymentOrder: TJSONObject;
   JSONArrayErrors: TJSONArray;
   ErrorMsg: string;
   ResultLeRegistro: string;
@@ -159,7 +162,8 @@ begin
               (JSONArrayErrors.Items[0] is TJSONArray) and
               ((JSONArrayErrors.Items[0] as TJSONArray).Count > 0) then
             begin
-              ErrorMsg := (JSONArrayErrors.Items[0] as TJSONArray).Items[0].Value;
+              ErrorMsg := (JSONArrayErrors.Items[0] as TJSONArray)
+                .Items[0].Value;
               ResultLeRegistro := 'Erro: ' + ErrorMsg;
             end
             else
@@ -179,23 +183,48 @@ begin
             Vauthorization_date_time := '';
             Vacquirer_banco := '';
             Vacquirer_cnpj := '';
+            Vtransaction_type := '';
+            Vinstallment_count := '';
+            Vinstallment_type := '';
+
             // Lê dados principais
-            Vpayment_uniqueid := JSONResponse.GetValue('payment_uniqueid').Value;
+            Vpayment_uniqueid := JSONResponse.GetValue
+              ('payment_uniqueid').Value;
             Vpayment_status := JSONResponse.GetValue('payment_status').Value;
             Vpayment_message := JSONResponse.GetValue('payment_message').Value;
+
+            // Lê bloco payment_order se presente
+            if (JSONResponse.GetValue('payment_order') is TJSONObject) then
+            begin
+              JSONPaymentOrder := JSONResponse.GetValue('payment_order')
+                as TJSONObject;
+              if Assigned(JSONPaymentOrder) then
+              begin
+                JSONPaymentOrder.TryGetValue('transaction_type',
+                  Vtransaction_type);
+                JSONPaymentOrder.TryGetValue('installment_count',
+                  Vinstallment_count);
+                JSONPaymentOrder.TryGetValue('installment_type',
+                  Vinstallment_type);
+              end;
+            end;
 
             // Lê bloco payment_data se presente
             if (JSONResponse.GetValue('payment_data') is TJSONObject) then
             begin
-              JSONPaymentData := JSONResponse.GetValue('payment_data') as TJSONObject;
+              JSONPaymentData := JSONResponse.GetValue('payment_data')
+                as TJSONObject;
               if Assigned(JSONPaymentData) then
               begin
                 JSONPaymentData.TryGetValue('id_payment', Vid_payment);
-                JSONPaymentData.TryGetValue('cardholder_name', Vcardholder_name);
+                JSONPaymentData.TryGetValue('cardholder_name',
+                  Vcardholder_name);
                 JSONPaymentData.TryGetValue('brand', Vbrand);
                 JSONPaymentData.TryGetValue('nsu', Vnsu);
-                JSONPaymentData.TryGetValue('authorization_code', Vauthorization_code);
-                JSONPaymentData.TryGetValue('authorization_date_time', Vauthorization_date_time);
+                JSONPaymentData.TryGetValue('authorization_code',
+                  Vauthorization_code);
+                JSONPaymentData.TryGetValue('authorization_date_time',
+                  Vauthorization_date_time);
                 JSONPaymentData.TryGetValue('acquirer_banco', Vacquirer_banco);
                 JSONPaymentData.TryGetValue('acquirer_cnpj', Vacquirer_cnpj);
               end;
@@ -208,7 +237,7 @@ begin
           ResultLeRegistro := 'Erro: JSON de resposta inválido.';
       finally
         FreeAndNil(JSONPaymentData);
-       // FreeAndNil(JSONResponse);
+        // FreeAndNil(JSONResponse);
         FreeAndNil(Resp);
       end;
     end
@@ -220,9 +249,8 @@ begin
   end;
 
   // Retorna resposta de forma segura
-   StrPCopy(Result, (ResultLeRegistro));
+  StrPCopy(Result, (ResultLeRegistro));
 end;
-
 
 procedure Pagamento_Rejeita(authorization_sh: WideString;
   payment_uniqueid: Integer; Result: PAnsiChar); stdcall;
@@ -274,12 +302,14 @@ begin
               // Verifica se existe um campo de erro
               if JSONResponse.GetValue('errors') is TJSONArray then
               begin
-                JSONArrayErrors := JSONResponse.GetValue('errors') as TJSONArray;
+                JSONArrayErrors := JSONResponse.GetValue('errors')
+                  as TJSONArray;
                 if (JSONArrayErrors.Count > 0) and
-                   (JSONArrayErrors.Items[0] is TJSONArray) and
-                   ((JSONArrayErrors.Items[0] as TJSONArray).Count > 0) then
+                  (JSONArrayErrors.Items[0] is TJSONArray) and
+                  ((JSONArrayErrors.Items[0] as TJSONArray).Count > 0) then
                 begin
-                  ErrorMsg := (JSONArrayErrors.Items[0] as TJSONArray).Items[0].Value;
+                  ErrorMsg := (JSONArrayErrors.Items[0] as TJSONArray)
+                    .Items[0].Value;
                   ResultLeRegistro := 'Erro: ' + ErrorMsg;
                 end
                 else
@@ -312,8 +342,8 @@ begin
   StrPCopy(Result, (ResultLeRegistro));
 end;
 
-
-procedure ListaPOS(authorization_sh, chave_cliente: WideString; Result: PAnsiChar); stdcall;
+procedure ListaPOS(authorization_sh, chave_cliente: WideString;
+  Result: PAnsiChar); stdcall;
 var
   SuperTEF: TDTSuperTEF;
   Resp, JSONResponse: TJSONObject;
@@ -486,10 +516,36 @@ begin
   ResultLeRegistro := '';
 end;
 
+procedure Pagamento_transaction_type(Result: PAnsiChar); stdcall;
+begin
+  ResultLeRegistro := Vtransaction_type;
+  StrPCopy(Result, (ResultLeRegistro));
+  Vtransaction_type := '';
+  ResultLeRegistro := '';
+end;
+
+procedure Pagamento_installment_count(Result: PAnsiChar); stdcall;
+begin
+  ResultLeRegistro := Vinstallment_count;
+  StrPCopy(Result, (ResultLeRegistro));
+  Vinstallment_count := '';
+  ResultLeRegistro := '';
+end;
+
+procedure Pagamento_installment_type(Result: PAnsiChar); stdcall;
+begin
+  ResultLeRegistro := Vinstallment_type;
+  StrPCopy(Result, (ResultLeRegistro));
+  Vinstallment_type := '';
+  ResultLeRegistro := '';
+end;
+
 exports Pagamento_Cadastro, Pagamento_Detalha, Pagamento_Rejeita, ListaPOS,
   Pagamento_payment_uniqueid, Pagamento_payment_status,
   Pagamento_payment_message, Pagamento_id_payment, Pagamento_cardholder_name,
   Pagamento_brand, Pagamento_nsu, Pagamento_authorization_code,
-  Pagamento_authorization_date_time,Pagamento_acquirer_banco,Pagamento_acquirer_cnpj;
+  Pagamento_authorization_date_time, Pagamento_acquirer_banco,
+  Pagamento_acquirer_cnpj, Pagamento_transaction_type,
+  Pagamento_installment_count, Pagamento_installment_type;
 
 end.

@@ -106,7 +106,7 @@
         <Manifest_File>(None)</Manifest_File>
         <AppDPIAwarenessMode>none</AppDPIAwarenessMode>
         <BRCC_Defines>C:\Sistemas\lanchoneteweb\PROJETOS\Machine\DLL;$(BRCC_Defines)</BRCC_Defines>
-        <Debugger_HostApplication>C:\GitHub\DTSuperTEF\DTSuperTef\Demo Delphi 7 DLL\win\SuperTefDLL.exe</Debugger_HostApplication>
+        <Debugger_HostApplication>C:\GitHub\DTSuperTEF\DTSuperTef\Delphi 7\Projeto Demo D7 Dll\win\SuperTefDLL.exe</Debugger_HostApplication>
         <DCC_ExeOutput>C:\GitHub\DTSuperTEF\DTSuperTef\Demo Delphi 7 DLL\win\</DCC_ExeOutput>
     </PropertyGroup>
     <PropertyGroup Condition="'$(Cfg_2)'!=''">

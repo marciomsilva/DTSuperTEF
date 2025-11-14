@@ -13,9 +13,39 @@ object Form1: TForm1
   OldCreateOrder = False
   PixelsPerInch = 96
   TextHeight = 13
+  object Label1: TLabel
+    Left = 108
+    Top = 16
+    Width = 49
+    Height = 13
+    Caption = 'Token SH'
+  end
+  object Label2: TLabel
+    Left = 100
+    Top = 72
+    Width = 81
+    Height = 13
+    Caption = 'Chave do Cliente'
+  end
+  object Label3: TLabel
+    Left = 92
+    Top = 312
+    Width = 86
+    Height = 13
+    Caption = 'payment_uniqueid'
+  end
+  object Label4: TLabel
+    Left = 92
+    Top = 216
+    Width = 79
+    Height = 13
+    BiDiMode = bdRightToLeft
+    Caption = 'pos_id   (Integer)'
+    ParentBiDiMode = False
+  end
   object ButtonListaPagamento: TButton
     Left = 40
-    Top = 56
+    Top = 152
     Width = 193
     Height = 25
     Caption = 'Lista Pos'
@@ -24,7 +54,7 @@ object Form1: TForm1
   end
   object ButtonCadastraPagamento: TButton
     Left = 40
-    Top = 88
+    Top = 264
     Width = 193
     Height = 25
     Caption = 'Pagamento Cadastro'
@@ -33,14 +63,14 @@ object Form1: TForm1
   end
   object Edit12: TEdit
     Left = 72
-    Top = 128
+    Top = 328
     Width = 121
     Height = 21
     TabOrder = 2
   end
   object ButtonDetalha: TButton
     Left = 40
-    Top = 152
+    Top = 352
     Width = 193
     Height = 25
     Caption = 'Detalha pagamento'
@@ -59,11 +89,32 @@ object Form1: TForm1
   end
   object Button1: TButton
     Left = 40
-    Top = 192
+    Top = 392
     Width = 193
     Height = 25
     Caption = 'Rejeita pagamento'
     TabOrder = 5
     OnClick = Button1Click
+  end
+  object EditTokenSH: TEdit
+    Left = 32
+    Top = 32
+    Width = 209
+    Height = 21
+    TabOrder = 6
+  end
+  object EditChaveCliente: TEdit
+    Left = 32
+    Top = 88
+    Width = 209
+    Height = 21
+    TabOrder = 7
+  end
+  object EditIDPOS: TEdit
+    Left = 96
+    Top = 232
+    Width = 73
+    Height = 21
+    TabOrder = 8
   end
 end

@@ -11,7 +11,7 @@ uses
  procedure ListaPOS(authorization_sh, chave_cliente: WideString; Result: PAnsiChar); stdcall; external 'supertef.dll' name 'ListaPOS';
  procedure Pagamento_Cadastro(authorization_sh, chave_cliente: WideString;
   pos_id, transaction_type, installment_count, installment_type: integer;
-  amount: WideString; order_id, description: WideString;
+  amount: WideString; order_id, description: WideString;print_receipt: Boolean;
   Result: PAnsiChar); stdcall; external 'supertef.dll' name 'Pagamento_Cadastro';
  procedure Pagamento_Detalha(authorization_sh: WideString;
   payment_uniqueid: integer; Result: PAnsiChar); stdcall; external 'supertef.dll' name 'Pagamento_Detalha';
@@ -31,6 +31,11 @@ uses
   procedure Pagamento_authorization_date_time(Result: PAnsiChar); stdcall; external 'supertef.dll' name 'Pagamento_authorization_date_time';
   procedure Pagamento_acquirer_banco(Result: PAnsiChar); stdcall; external 'supertef.dll' name 'Pagamento_acquirer_banco';
   procedure Pagamento_acquirer_cnpj(Result: PAnsiChar); stdcall; external 'supertef.dll' name 'Pagamento_acquirer_cnpj';
+
+  procedure Pagamento_transaction_type(Result: PAnsiChar); stdcall; external 'supertef.dll' name 'Pagamento_transaction_type';
+  procedure Pagamento_installment_count(Result: PAnsiChar); stdcall; external 'supertef.dll' name 'Pagamento_installment_count';
+  procedure Pagamento_installment_type(Result: PAnsiChar); stdcall; external 'supertef.dll' name 'Pagamento_installment_type';
+
 type
   TForm1 = class(TForm)
     ButtonListaPagamento: TButton;
@@ -39,6 +44,13 @@ type
     ButtonDetalha: TButton;
     Memo7: TMemo;
     Button1: TButton;
+    EditTokenSH: TEdit;
+    Label1: TLabel;
+    Label2: TLabel;
+    EditChaveCliente: TEdit;
+    Label3: TLabel;
+    EditIDPOS: TEdit;
+    Label4: TLabel;
     procedure ButtonListaPagamentoClick(Sender: TObject);
    procedure ButtonCadastraPagamentoClick(Sender: TObject);
     procedure ButtonDetalhaClick(Sender: TObject);
@@ -68,8 +80,8 @@ var
   RetornouResultado: Boolean;
   authorization_sh, chave_cliente: string;
 begin
-  authorization_sh := '';
-  chave_cliente := '';
+  authorization_sh := EditTokenSH.Text;
+  chave_cliente := EditChaveCliente.Text;
 
   DLL := LoadLibrary('supertef.dll');
   if DLL = 0 then
@@ -123,20 +135,20 @@ var
 DLL : THandle;
 pResult : array [0..255] of AnsiChar;
 resultado: string;
-authorization_sh,chave_cliente : string;
+authorization_sh,chave_cliente,pos_id : string;
 
 begin
- authorization_sh := '';
-  chave_cliente := '';
-
+ authorization_sh := EditTokenSH.Text;
+  chave_cliente := EditChaveCliente.Text;
+    pos_id :=     EditIDPOS.Text;
 
 
     Pagamento_Cadastro(authorization_sh,
     chave_cliente,
-    171,3,1,1,
+    strtoint(pos_id),0,1,1,
     '10,55',
     '123',
-    'teste',pResult);
+    'teste',true,pResult);
 
 
     if pResult <> 'TRUE' then
@@ -170,7 +182,7 @@ pResult : array [0..255] of AnsiChar;
 resultado: string;
 authorization_sh : string;
 begin
- authorization_sh := '';
+ authorization_sh := EditTokenSH.Text;
 
 
 
@@ -222,9 +234,24 @@ Pagamento_Detalha(authorization_sh,strtoint(Edit12.text),pResult);
   pResult := '';
   Pagamento_acquirer_banco(pResult);
   memo7.Lines.Add('acquirer_banco: '+pResult);
+
   pResult := '';
   Pagamento_acquirer_cnpj(pResult);
   memo7.Lines.Add('acquirer_cnpj: '+pResult);
+
+   pResult := '';
+  Pagamento_transaction_type(pResult);
+  memo7.Lines.Add('transaction_type: '+pResult);
+
+   pResult := '';
+  Pagamento_installment_count(pResult);
+  memo7.Lines.Add('installment_count: '+pResult);
+
+   pResult := '';
+  Pagamento_installment_type(pResult);
+  memo7.Lines.Add('installment_type: '+pResult);
+
+
    end;
 
 
@@ -238,7 +265,7 @@ pResult : array [0..255] of AnsiChar;
 resultado: string;
 authorization_sh : string;
 begin
- authorization_sh := '';
+ authorization_sh := EditTokenSH.Text;
 
 
 
