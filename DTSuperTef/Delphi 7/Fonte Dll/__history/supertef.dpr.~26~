@@ -18,7 +18,6 @@ library supertef;
 uses
   System.SysUtils,
   System.Classes,
-  ShareMem,
   Vcl.Forms,
   Registry,
   Windows,
@@ -37,8 +36,9 @@ uses
   IdText,
   IdAttachmentFile,
   Vcl.Controls,
-  IdExplicitTLSClientServerBase;
-
+  IdExplicitTLSClientServerBase,
+  USupertef_Pagamentos in 'Classes\USupertef_Pagamentos.pas',
+  DTSuperTEF in 'Classes\DTSuperTEF.pas';
 
 {$R *.res}
 
@@ -46,9 +46,9 @@ var
   ResultLeRegistro: string[255];
 
   // Versao dll
-procedure Versao(Result: PAnsiChar); stdcall;
+procedure VersaoDll(Result: PAnsiChar); stdcall;
 begin
-  ResultLeRegistro := 'V18.00';
+  ResultLeRegistro := 'V3.00';
 {$IFDEF DEBUG}
   // Código aqui será compilado apenas em modo Debug
   ResultLeRegistro := ResultLeRegistro + ' DEBUG';
@@ -62,8 +62,7 @@ end;
 
 exports
 
-  Versao;
+  VersaoDll;
 
 end.
-
-  end.
+end.

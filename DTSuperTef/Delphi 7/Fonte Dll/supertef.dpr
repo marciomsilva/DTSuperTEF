@@ -48,7 +48,7 @@ var
   // Versao dll
 procedure VersaoDll(Result: PAnsiChar); stdcall;
 begin
-  ResultLeRegistro := 'V2.00';
+  ResultLeRegistro := 'V3.00';
 {$IFDEF DEBUG}
   // Código aqui será compilado apenas em modo Debug
   ResultLeRegistro := ResultLeRegistro + ' DEBUG';

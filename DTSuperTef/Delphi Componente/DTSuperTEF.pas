@@ -326,7 +326,7 @@ type
       const TransactionType: string;
       InstallmentCount, InstallmentType: Integer;
       Amount: Extended;
-      const OrderID, Description: string
+      const OrderID, Description: string;print_receipt :Boolean = true
     ): TJSONObject;
 
     function ListarPagamentosJSON(
@@ -1163,7 +1163,7 @@ begin
 end;
 
 function TDTSuperTEF.CriarPagamentoJSON(const ClienteChave: string; POSId: Integer; const TransactionType: string;
-  InstallmentCount, InstallmentType: Integer; Amount: Extended; const OrderID, Description: string): TJSONObject;
+  InstallmentCount, InstallmentType: Integer; Amount: Extended; const OrderID, Description: string;print_receipt :Boolean = true): TJSONObject;
 var
   JSON: TJSONObject;
 begin
@@ -1182,6 +1182,7 @@ begin
     JSON.AddPair('amount', TJSONNumber.Create(Amount));
     JSON.AddPair('order_id', OrderID);
     JSON.AddPair('description', Description);
+    JSON.AddPair('print_receipt', TJSONBool.Create(print_receipt));
 
     PrepareRequest('pagamentos', rmPOST);
     FRequest.AddBody(JSON.ToJSON, TRESTContentType.ctAPPLICATION_JSON);

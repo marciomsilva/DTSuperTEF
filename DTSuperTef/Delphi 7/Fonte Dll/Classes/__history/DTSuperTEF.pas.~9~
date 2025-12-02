@@ -14,7 +14,8 @@ type
     FRequest: TRESTRequest;
     FResponse: TRESTResponse;
 
-    procedure PrepareRequest(const AResource: string; AMethod: TRESTRequestMethod);
+    procedure PrepareRequest(const AResource: string;
+      AMethod: TRESTRequestMethod);
 
   public
     constructor Create(AOwner: TComponent); override;
@@ -23,45 +24,37 @@ type
     procedure SetToken(const AToken: string);
 
     // === Clientes ===
-    function CriarCliente(
-      Ativo: Integer;
-      const CNPJ_CPF, NomeEmpresa, Contato: string;
-      LimitePOS: Integer;
-      const SitefEmpresa, SitefCNPJ_CPF, SitefBanco: string
-    ): TJSONObject;
+    function CriarCliente(Ativo: Integer; const CNPJ_CPF, NomeEmpresa,
+      Contato: string; LimitePOS: Integer; const SitefEmpresa, SitefCNPJ_CPF,
+      SitefBanco: string): TJSONObject;
 
     function ListarClientes: TJSONObject;
 
     function DetalharCliente(const Chave: string): TJSONObject;
 
-    function AtualizarCliente(
-      const Chave: string;
-      Ativo: Integer;
-      const CNPJ_CPF, NomeEmpresa, Contato: string;
-      LimitePOS: Integer;
-      const SitefEmpresa, SitefCNPJ_CPF, SitefBanco: string
-    ): TJSONObject;
+    function AtualizarCliente(const Chave: string; Ativo: Integer;
+      const CNPJ_CPF, NomeEmpresa, Contato: string; LimitePOS: Integer;
+      const SitefEmpresa, SitefCNPJ_CPF, SitefBanco: string): TJSONObject;
 
     // === POS ===
-    function CriarPOS(const ClienteChave: string; Status: Integer; const Nome: string): TJSONObject;
+    function CriarPOS(const ClienteChave: string; Status: Integer;
+      const Nome: string): TJSONObject;
 
     function ListarPOS(const ClienteChave: string): TJSONObject;
 
     function DetalharPOS(APOSId: Integer): TJSONObject;
 
-    function AtualizarPOS(APOSId: Integer; const ClienteChave: string; Status: Integer; const Nome: string): TJSONObject;
+    function AtualizarPOS(APOSId: Integer; const ClienteChave: string;
+      Status: Integer; const Nome: string): TJSONObject;
 
-    function ExcluirPOS(APOSId: Integer; const ClienteChave: string): TJSONObject;
+    function ExcluirPOS(APOSId: Integer; const ClienteChave: string)
+      : TJSONObject;
 
     // === Pagamentos ===
-    function CriarPagamento(
-      const ClienteChave: string;
-      POSId: Integer;
-      const TransactionType: string;
-      InstallmentCount, InstallmentType: Integer;
-      Amount: Currency;
-      const OrderID, Description: string
-    ): TJSONObject;
+    function CriarPagamento(const ClienteChave: string; POSId: Integer;
+      const TransactionType: string; InstallmentCount, InstallmentType: Integer;
+      Amount: Currency; const OrderID, Description: string;
+      print_receipt: Boolean): TJSONObject;
 
     function ListarPagamentos: TJSONObject;
 
@@ -104,19 +97,23 @@ begin
   inherited;
 end;
 
-procedure TDTSuperTEF.PrepareRequest(const AResource: string; AMethod: TRESTRequestMethod);
+procedure TDTSuperTEF.PrepareRequest(const AResource: string;
+  AMethod: TRESTRequestMethod);
 begin
   FClient.BaseURL := FBaseURL;
   FRequest.Resource := AResource;
   FRequest.Method := AMethod;
   FRequest.Params.Clear;
-  FRequest.AddParameter('Authorization', 'Bearer ' + FToken, pkHTTPHEADER, [poDoNotEncode]);
+  FRequest.AddParameter('Authorization', 'Bearer ' + FToken, pkHTTPHEADER,
+    [poDoNotEncode]);
   FRequest.Body.ClearBody;
+   FRequest.ConnectTimeout := 40000;
+     FRequest.ReadTimeout := 40000;
 end;
 
 function TDTSuperTEF.RejeitarPagamento(UniqueId: Integer): TJSONObject;
 begin
- PrepareRequest('pagamentos/cancelar/' + UniqueId.ToString, rmPUT);
+  PrepareRequest('pagamentos/cancelar/' + UniqueId.ToString, rmPUT);
   FRequest.Execute;
   Result := TJSONObject.ParseJSONValue(FResponse.Content) as TJSONObject;
 end;
@@ -128,7 +125,8 @@ end;
 
 // === CLIENTES ===
 
-function TDTSuperTEF.CriarCliente(Ativo: Integer; const CNPJ_CPF, NomeEmpresa, Contato: string; LimitePOS: Integer;
+function TDTSuperTEF.CriarCliente(Ativo: Integer;
+  const CNPJ_CPF, NomeEmpresa, Contato: string; LimitePOS: Integer;
   const SitefEmpresa, SitefCNPJ_CPF, SitefBanco: string): TJSONObject;
 var
   JSON: TJSONObject;
@@ -167,8 +165,9 @@ begin
   Result := TJSONObject.ParseJSONValue(FResponse.Content) as TJSONObject;
 end;
 
-function TDTSuperTEF.AtualizarCliente(const Chave: string; Ativo: Integer; const CNPJ_CPF, NomeEmpresa, Contato: string;
-  LimitePOS: Integer; const SitefEmpresa, SitefCNPJ_CPF, SitefBanco: string): TJSONObject;
+function TDTSuperTEF.AtualizarCliente(const Chave: string; Ativo: Integer;
+  const CNPJ_CPF, NomeEmpresa, Contato: string; LimitePOS: Integer;
+  const SitefEmpresa, SitefCNPJ_CPF, SitefBanco: string): TJSONObject;
 var
   JSON: TJSONObject;
 begin
@@ -194,7 +193,8 @@ end;
 
 // === POS ===
 
-function TDTSuperTEF.CriarPOS(const ClienteChave: string; Status: Integer; const Nome: string): TJSONObject;
+function TDTSuperTEF.CriarPOS(const ClienteChave: string; Status: Integer;
+  const Nome: string): TJSONObject;
 var
   JSON: TJSONObject;
 begin
@@ -227,7 +227,8 @@ begin
   Result := TJSONObject.ParseJSONValue(FResponse.Content) as TJSONObject;
 end;
 
-function TDTSuperTEF.AtualizarPOS(APOSId: Integer; const ClienteChave: string; Status: Integer; const Nome: string): TJSONObject;
+function TDTSuperTEF.AtualizarPOS(APOSId: Integer; const ClienteChave: string;
+  Status: Integer; const Nome: string): TJSONObject;
 var
   JSON: TJSONObject;
 begin
@@ -246,7 +247,8 @@ begin
   end;
 end;
 
-function TDTSuperTEF.ExcluirPOS(APOSId: Integer; const ClienteChave: string): TJSONObject;
+function TDTSuperTEF.ExcluirPOS(APOSId: Integer; const ClienteChave: string)
+  : TJSONObject;
 var
   JSON: TJSONObject;
 begin
@@ -265,8 +267,10 @@ end;
 
 // === PAGAMENTOS ===
 
-function TDTSuperTEF.CriarPagamento(const ClienteChave: string; POSId: Integer; const TransactionType: string;
-  InstallmentCount, InstallmentType: Integer; Amount: Currency; const OrderID, Description: string): TJSONObject;
+function TDTSuperTEF.CriarPagamento(const ClienteChave: string; POSId: Integer;
+  const TransactionType: string; InstallmentCount, InstallmentType: Integer;
+  Amount: Currency; const OrderID, Description: string; print_receipt: Boolean)
+  : TJSONObject;
 var
   JSON: TJSONObject;
 begin
@@ -275,17 +279,17 @@ begin
 
     JSON.AddPair('cliente_chave', ClienteChave);
     if POSId = 0 then
-    begin
-     JSON.AddPair('pos_id', 'null');
-    end else
-    JSON.AddPair('pos_id', TJSONNumber.Create(POSId));
+      JSON.AddPair('pos_id', TJSONNull.Create)
+    else
+      JSON.AddPair('pos_id', TJSONNumber.Create(POSId));
     JSON.AddPair('transaction_type', TransactionType);
     JSON.AddPair('installment_count', TJSONNumber.Create(InstallmentCount));
     JSON.AddPair('installment_type', TJSONNumber.Create(InstallmentType));
-   JSON.AddPair('amount', TJSONNumber.Create(StringReplace(FloatToStrF(Amount, ffFixed, 15, 2), ',', '.', [rfReplaceAll])));
+    JSON.AddPair('amount', TJSONNumber.Create(StringReplace(FloatToStrF(Amount,
+      ffFixed, 15, 2), ',', '.', [rfReplaceAll])));
     JSON.AddPair('order_id', OrderID);
     JSON.AddPair('description', Description);
-
+    JSON.AddPair('print_receipt', TJSONBool.Create(print_receipt));
     PrepareRequest('pagamentos', rmPOST);
     FRequest.AddBody(JSON.ToJSON, TRESTContentType.ctAPPLICATION_JSON);
     FRequest.Execute;
@@ -310,4 +314,3 @@ begin
 end;
 
 end.
-

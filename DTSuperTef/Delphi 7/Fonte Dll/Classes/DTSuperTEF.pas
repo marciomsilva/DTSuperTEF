@@ -107,6 +107,8 @@ begin
   FRequest.AddParameter('Authorization', 'Bearer ' + FToken, pkHTTPHEADER,
     [poDoNotEncode]);
   FRequest.Body.ClearBody;
+  FRequest.ConnectTimeout := 20000;
+  FRequest.ReadTimeout := 20000;
 end;
 
 function TDTSuperTEF.RejeitarPagamento(UniqueId: Integer): TJSONObject;
